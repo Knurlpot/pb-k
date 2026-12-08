@@ -82,7 +82,13 @@ export default function StripPreview({
         for (let index = 0; index < photoCount; index++) {
           const row = Math.floor(index / columns);
           const column = index % columns;
-          ctx.drawImage(sources[index], 16 + column * cellWidth, 16 + row * cellHeight, cellWidth, cellHeight);
+          const x = 16 + column * cellWidth;
+          const y = 16 + row * cellHeight;
+          ctx.save();
+          ctx.translate(x + cellWidth, y);
+          ctx.scale(-1, 1);
+          ctx.drawImage(sources[index], 0, 0, cellWidth, cellHeight);
+          ctx.restore();
         }
         ctx.fillStyle = "#E5342A";
         ctx.font = "bold 22px Arial";
@@ -156,6 +162,7 @@ export default function StripPreview({
                     playsInline
                     preload="auto"
                     className="aspect-[4/3] w-full object-cover"
+                    style={{ transform: "scaleX(-1)" }}
                     onLoadedMetadata={(event) => {
                       const time = shotTimes[index];
                       if (time !== undefined) event.currentTarget.currentTime = Math.max(0, time - timerSeconds);
