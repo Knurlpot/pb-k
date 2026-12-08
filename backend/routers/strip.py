@@ -23,6 +23,19 @@ def list_filters() -> dict:
 def _parse_bool(value: str) -> bool:
     return value.strip().lower() in ("1", "true", "yes", "on")
 
+@router.post("/gif")
+async def build_gif(photos: list[UploadFile] = File(...)):
+    frames = []
+    for photo in photos:
+        image = Image.open(BytesIO(await photo.read())).convert("RGB")
+        image.thumbnail((640, 480), Image.Resampling.LANCZOS)
+        # Give every GIF frame the same finished photobooth treatment as the strip.
+        frames.append(compose_strip([image], "original", brand="PB&K", compact_footer=True))
+    if not frames: raise HTTPException(400, "At least one photo is required")
+    output = BytesIO()
+    frames[0].save(output, format="GIF", save_all=True, append_images=frames[1:], duration=700, loop=0)
+    return Response(output.getvalue(), media_type="image/gif")
+
 
 @router.post("/strip")
 async def build_strip(

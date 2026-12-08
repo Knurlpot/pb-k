@@ -2,23 +2,19 @@
 
 import { useState } from "react";
 import CountSelector from "@/components/CountSelector";
-import ModeSelect from "@/components/ModeSelect";
 import TimerSelector from "@/components/TimerSelector";
 import Camera from "@/components/Camera";
 import ReviewShots, { Adjustments } from "@/components/ReviewShots";
-import ModifyStrip from "@/components/ModifyStrip";
 import StripPreview from "@/components/StripPreview";
 import Wordmark from "@/components/Wordmark";
-import { buildStrip } from "@/lib/api";
+import { buildGif, buildStrip } from "@/lib/api";
 import { FilterId, LayoutId, StripColor } from "@/lib/filters";
 
 type Step =
   | "count"
-  | "mode"
   | "timer"
   | "capture"
   | "review"
-  | "modify"
   | "processing"
   | "result"
   | "error";
@@ -26,7 +22,6 @@ type Step =
 export default function BoothPage() {
   const [step, setStep] = useState<Step>("count");
   const [count, setCount] = useState(4);
-  const [mode, setMode] = useState<"camera" | "upload">("camera");
   const [timerSeconds, setTimerSeconds] = useState(3);
   const [photos, setPhotos] = useState<string[]>([]);
   const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
@@ -36,6 +31,9 @@ export default function BoothPage() {
     contrast: 1,
   });
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [gifUrl, setGifUrl] = useState<string | null>(null);
+  const [shotTimes, setShotTimes] = useState<number[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   function restart() {
@@ -68,6 +66,7 @@ export default function BoothPage() {
         stripColor
       );
       setResultUrl(url);
+      setGifUrl(await buildGif(photoOrder));
       setStep("result");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
@@ -77,27 +76,13 @@ export default function BoothPage() {
 
   function handleBack() {
     if (step === "count") window.location.href = "/";
-    else if (step === "mode") setStep("count");
-    else if (step === "timer") setStep("mode");
-    else if (step === "capture") setStep(mode === "camera" ? "timer" : "mode");
+    else if (step === "timer") setStep("count");
+    else if (step === "capture") setStep("timer");
     else if (step === "review") { setPhotos([]); setStep("capture"); }
-    else if (step === "modify") setStep("review");
   }
 
   if (step === "count") {
-    return <CountSelector onChoose={(n) => { setCount(n); setStep("mode"); }} onBack={handleBack} />;
-  }
-
-  if (step === "mode") {
-    return (
-      <ModeSelect
-        onChoose={(m) => {
-          setMode(m);
-          setStep(m === "camera" ? "timer" : "capture");
-        }}
-        onBack={handleBack}
-      />
-    );
+    return <CountSelector onChoose={(n) => { setCount(n); setStep("timer"); }} onBack={handleBack} />;
   }
 
   if (step === "timer") {
@@ -116,11 +101,11 @@ export default function BoothPage() {
     return (
       <Camera
         count={count}
-        mode={mode}
+        mode="camera"
         timerSeconds={timerSeconds}
         retakeIndex={retakeIndex}
         initialPhotos={photos}
-        onComplete={(p) => {
+          onComplete={(p, video, times) => {
           if (retakeIndex !== null) {
             const nextPhotos = [...photos];
             nextPhotos[retakeIndex] = p[0];
@@ -131,6 +116,8 @@ export default function BoothPage() {
           }
 
           setPhotos(p);
+          if (video) setVideoUrl(URL.createObjectURL(video));
+          if (times) setShotTimes(times);
           setStep("review");
         }}
         onBack={handleBack}
@@ -142,27 +129,23 @@ export default function BoothPage() {
     return (
       <ReviewShots
         photos={photos}
-        onPhotosChange={setPhotos}
+        onPhotosChange={(nextPhotos) => {
+          // Keep each video's capture timestamp attached to its photo when shots are swapped.
+          const nextTimes = nextPhotos.map((photo) => {
+            const originalIndex = photos.indexOf(photo);
+            return originalIndex >= 0 ? shotTimes[originalIndex] ?? 0 : 0;
+          });
+          setPhotos(nextPhotos);
+          setShotTimes(nextTimes);
+        }}
         onRetake={(index) => {
           setRetakeIndex(index);
           setStep("capture");
         }}
         onDone={(adj) => {
           setAdjustments(adj);
-          setStep("modify");
+          void handleDevelop(photos, "original", "strip", adj, false, "black");
         }}
-        onBack={handleBack}
-      />
-    );
-  }
-
-  if (step === "modify") {
-    return (
-      <ModifyStrip
-        photos={photos}
-        adjustments={adjustments}
-        onDevelop={handleDevelop}
-        onPhotosChange={setPhotos}
         onBack={handleBack}
       />
     );
@@ -193,7 +176,7 @@ export default function BoothPage() {
   }
 
   if (step === "result" && resultUrl) {
-    return <StripPreview resultUrl={resultUrl} onRestart={restart} />;
+    return <StripPreview resultUrl={resultUrl} videoUrl={videoUrl} gifUrl={gifUrl} photoCount={photos.length} shotTimes={shotTimes} timerSeconds={timerSeconds} onRestart={restart} />;
   }
 
   return null;

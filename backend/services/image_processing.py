@@ -167,6 +167,7 @@ def compose_strip(
     contrast: float = 1.0,
     brand: str = "PHOTOBOOTH",
     strip_color: str = "black",
+    compact_footer: bool = False,
 ) -> Image.Image:
     """Apply adjustments + the chosen filter to each photo, then lay
     them out as either a single-column strip or a 2-column grid, on a
@@ -204,7 +205,8 @@ def compose_strip(
     rows = (n + columns - 1) // columns
 
     strip_w = columns * cell_w + 2 * OUTER_BORDER + (columns - 1) * GAP
-    strip_h = OUTER_BORDER + rows * cell_h + rows * GAP + FOOTER_H
+    footer_h = 100 if compact_footer else FOOTER_H
+    strip_h = OUTER_BORDER + rows * cell_h + rows * GAP + footer_h
 
     canvas = Image.new("RGB", (strip_w, strip_h), STRIP_COLORS[strip_color])
 
@@ -215,20 +217,19 @@ def compose_strip(
         canvas.paste(img, (x, y))
 
     draw = ImageDraw.Draw(canvas)
-    footer_top = strip_h - FOOTER_H
+    footer_top = strip_h - footer_h
 
-    brand_font = _load_font(48)
-    sub_font = _load_font(28, bold=False)
+    brand_font = _load_font(28 if compact_footer else 48)
     ts = datetime.now().strftime("%b %d, %Y")
 
     brand_color = "#FFFFFF" if strip_color == "maroon" else RED
-    byline_color = "#000000" if strip_color == "white" else "#FFFFFF" if strip_color == "maroon" else CREAM
-    date_color = byline_color
-    draw.text((OUTER_BORDER + 8, footer_top + 24), brand.lower(), font=brand_font, fill=brand_color)
-    draw.text((OUTER_BORDER + 8, footer_top + 112), "by knurlpot", font=sub_font, fill=byline_color)
+    date_color = "#000000" if strip_color == "white" else "#FFFFFF" if strip_color == "maroon" else CREAM
+    baseline_y = footer_top + (34 if compact_footer else 24)
+    draw.text((OUTER_BORDER + 8, baseline_y), brand.upper(), font=brand_font, fill=brand_color)
 
-    date_w = draw.textlength(ts, font=sub_font)
-    draw.text((strip_w - OUTER_BORDER - 8 - date_w, footer_top + 112), ts, font=sub_font, fill=date_color)
+    date_font = _load_font(18 if compact_footer else 28, bold=False)
+    date_w = draw.textlength(ts, font=date_font)
+    draw.text((strip_w - OUTER_BORDER - 8 - date_w, baseline_y + (4 if compact_footer else 88)), ts, font=date_font, fill=date_color)
 
     return canvas
 

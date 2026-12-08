@@ -13,19 +13,22 @@ export default function Camera({
   onBack,
 }: {
   count: number;
-  mode: "camera" | "upload";
+  mode: "camera";
   timerSeconds: number;
   retakeIndex?: number | null;
   initialPhotos?: string[];
-  onComplete: (photos: string[]) => void;
+  onComplete: (photos: string[], video?: Blob, shotTimes?: number[]) => void;
   onBack?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const flashTimeoutRef = useRef<number | null>(null);
   const completionTimeoutRef = useRef<number | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const recordingStartedAtRef = useRef<number | null>(null);
+  const shotTimesRef = useRef<number[]>([]);
 
   const [photos, setPhotos] = useState<string[]>(initialPhotos);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -67,6 +70,14 @@ export default function Camera({
         }
         streamRef.current = stream;
         if (videoRef.current) videoRef.current.srcObject = stream;
+        const mimeType = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+        if (mimeType) {
+          const recorder = new MediaRecorder(stream, { mimeType });
+          recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+          recorder.start(250);
+          recorderRef.current = recorder;
+          recordingStartedAtRef.current = performance.now();
+        }
         setReady(true);
       } catch {
         setCameraError("Couldn't access your camera. Try uploading instead.");
@@ -76,6 +87,7 @@ export default function Camera({
     startCamera();
     return () => {
       cancelled = true;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [mode]);
@@ -84,7 +96,10 @@ export default function Camera({
     if (mode !== "camera" || !ready || cameraError) return;
 
     if ((retakeIndex === null || retakeIndex === undefined) && photos.length >= count) {
-      completionTimeoutRef.current = window.setTimeout(() => onComplete(photos), 180);
+      completionTimeoutRef.current = window.setTimeout(() => {
+        const finish = () => onComplete(photos, recordingChunksRef.current.length ? new Blob(recordingChunksRef.current, { type: recorderRef.current?.mimeType || "video/webm" }) : undefined, shotTimesRef.current);
+        if (recorderRef.current?.state === "recording") { recorderRef.current.addEventListener("stop", finish, { once: true }); recorderRef.current.stop(); } else finish();
+      }, 180);
       return () => {
         if (completionTimeoutRef.current !== null) {
           window.clearTimeout(completionTimeoutRef.current);
@@ -99,6 +114,7 @@ export default function Camera({
           setSecondsLeft(timerSeconds);
           return;
         }
+        if (recordingStartedAtRef.current !== null) shotTimesRef.current.push((performance.now() - recordingStartedAtRef.current) / 1000);
 
         setFlash(true);
         if (flashTimeoutRef.current !== null) {
@@ -137,51 +153,6 @@ export default function Camera({
     },
     []
   );
-
-  // --- upload mode ---
-  function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []).slice(0, count);
-    Promise.all(
-      files.map(
-        (file) =>
-          new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          })
-      )
-    ).then((dataUrls) => onComplete(dataUrls));
-  }
-
-  if (mode === "upload") {
-    return (
-      <div className="safe-area-page relative flex min-h-dvh items-center justify-center bg-cream px-6 py-8 sm:px-10">
-        <div className="absolute left-6 top-8 sm:left-10 sm:top-10">
-          <Wordmark size="sm" onBack={onBack} />
-        </div>
-        <div className="flex w-full max-w-5xl flex-col items-center justify-center gap-6 px-0 pt-20 text-center sm:px-6 md:pt-0">
-          <h2 className="font-display text-3xl font-black text-red sm:text-4xl">
-            upload {count} photos
-          </h2>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="btn-red px-10 py-6 text-xl font-bold"
-          >
-            choose files
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleFiles}
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="safe-area-page relative flex min-h-dvh items-center justify-center bg-cream px-6 py-8 sm:px-10">
@@ -236,20 +207,7 @@ export default function Camera({
         ) : (
           <>
             <p className="max-w-sm text-ink/80">{cameraError}</p>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="btn-red px-8 py-4 text-lg font-bold"
-            >
-              upload instead
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFiles}
-            />
+            <button onClick={onBack} className="btn-red px-8 py-4 text-lg font-bold">go back</button>
           </>
         )}
       </div>

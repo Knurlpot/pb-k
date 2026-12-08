@@ -40,7 +40,7 @@ export default function ModifyStrip({
   const [mirrored, setMirrored] = useState(false);
   const [stripColor, setStripColor] = useState<StripColor>("black");
   const [viewportHeight, setViewportHeight] = useState(0);
-  const layout: LayoutId = orderedPhotos.length > 4 ? "grid" : "strip";
+  const layout: LayoutId = "strip";
 
   const presetCss = FILTER_PRESETS.find((f) => f.id === filter)?.css ?? "none";
   const baseCss = `invert(${adjustments.invert ? 1 : 0}) brightness(${brightness}) contrast(${contrast})`;

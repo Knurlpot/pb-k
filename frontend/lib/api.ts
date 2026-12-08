@@ -3,6 +3,14 @@ import { Adjustments } from "@/components/ReviewShots";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
+export async function buildGif(photoDataUrls: string[]): Promise<string> {
+  const form = new FormData();
+  for (let i = 0; i < photoDataUrls.length; i++) form.append("photos", await (await fetch(photoDataUrls[i])).blob(), `photo-${i}.png`);
+  const response = await fetch(`${API_BASE}/api/gif`, { method: "POST", body: form });
+  if (!response.ok) throw new Error("Unable to create GIF.");
+  return URL.createObjectURL(await response.blob());
+}
+
 /**
  * Sends the captured photos (as data URLs), the chosen filter, strip
  * layout, and pre-filter adjustments (invert/brightness/contrast) to
@@ -34,7 +42,7 @@ export async function buildStrip(
   form.append("brightness", String(adjustments.brightness));
   form.append("contrast", String(adjustments.contrast));
   form.append("format", format);
-  form.append("brand", "PHOTOBOOTH");
+  form.append("brand", "PB&K");
   form.append("strip_color", stripColor);
 
   const res = await fetch(`${API_BASE}/api/strip`, {

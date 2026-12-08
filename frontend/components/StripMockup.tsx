@@ -19,7 +19,7 @@ export default function StripMockup({
   onRetake?: (index: number) => void;
   onSwap?: (from: number, to: number) => void;
 }) {
-  const columns = photos.length > 4 ? 2 : 1;
+  const columns = 1;
   const color = STRIP_COLORS.find((item) => item.id === stripColor)?.hex
     ?? STRIP_COLORS[0].hex;
 

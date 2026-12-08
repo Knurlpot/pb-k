@@ -6,7 +6,7 @@ export default function ModeSelect({
   onChoose,
   onBack,
 }: {
-  onChoose: (mode: "camera" | "upload") => void;
+  onChoose: (mode: "camera") => void;
   onBack?: () => void;
 }) {
   return (
@@ -20,18 +20,12 @@ export default function ModeSelect({
           photo?
         </h2>
 
-        <div className="grid w-full max-w-md grid-cols-2 gap-3 sm:gap-5">
+        <div className="w-full max-w-md">
           <button
             onClick={() => onChoose("camera")}
             className="btn-red min-h-28 px-4 py-6 text-xl font-bold sm:min-h-36 sm:px-8 sm:text-3xl transition-transform hover:-translate-y-2"
           >
             take photo
-          </button>
-          <button
-            onClick={() => onChoose("upload")}
-            className="btn-red min-h-28 px-4 py-6 text-xl font-bold sm:min-h-36 sm:px-8 sm:text-3xl transition-transform hover:-translate-y-2"
-          >
-            upload
           </button>
         </div>
       </div>
