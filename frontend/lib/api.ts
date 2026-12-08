@@ -7,7 +7,10 @@ export async function buildGif(photoDataUrls: string[]): Promise<string> {
   const form = new FormData();
   for (let i = 0; i < photoDataUrls.length; i++) form.append("photos", await (await fetch(photoDataUrls[i])).blob(), `photo-${i}.png`);
   const response = await fetch(`${API_BASE}/api/gif`, { method: "POST", body: form });
-  if (!response.ok) throw new Error("Unable to create GIF.");
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Unable to create GIF${detail ? `: ${detail.slice(0, 180)}` : "."}`);
+  }
   return URL.createObjectURL(await response.blob());
 }
 

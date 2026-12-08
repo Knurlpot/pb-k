@@ -66,7 +66,7 @@ export default function BoothPage() {
           mirrored,
           stripColor
         ),
-        buildGif(photoOrder),
+        buildGif(photoOrder).catch(() => null),
       ]);
       setResultUrl(url);
       setGifUrl(gif);
