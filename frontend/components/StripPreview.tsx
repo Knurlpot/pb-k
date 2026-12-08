@@ -145,7 +145,7 @@ export default function StripPreview({
       <div className="flex flex-1 flex-col items-center justify-center gap-8 pt-10 md:flex-row md:gap-16 md:pt-0">
         <div className="flex flex-col items-center gap-4">
           {videoUrl ? (
-            <div className="w-[220px] overflow-hidden rounded-2xl border-[10px] border-black bg-black sm:w-[260px]" aria-label="Animated video strip">
+            <div className={`${photoCount > 4 ? "w-[360px] sm:w-[460px]" : "w-[220px] sm:w-[260px]"} overflow-hidden rounded-2xl border-[10px] border-black bg-black`} aria-label="Animated video strip">
               <div className={`grid gap-[3px] bg-black p-[3px] ${photoCount > 4 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {Array.from({ length: photoCount }, (_, index) => (
                   <video
