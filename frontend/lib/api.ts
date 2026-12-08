@@ -1,7 +1,7 @@
 import { FilterId, LayoutId, StripColor } from "./filters";
 import { Adjustments } from "@/components/ReviewShots";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? (typeof window === "undefined" ? "http://localhost:8000" : "");
 
 export async function buildGif(photoDataUrls: string[]): Promise<string> {
   const form = new FormData();
