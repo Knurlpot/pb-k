@@ -56,17 +56,20 @@ export default function BoothPage() {
     setStep("processing");
     try {
       setPhotos(photoOrder);
-      const url = await buildStrip(
-        photoOrder,
-        filter,
-        layout,
-        finalAdjustments,
-        "png",
-        mirrored,
-        stripColor
-      );
+      const [url, gif] = await Promise.all([
+        buildStrip(
+          photoOrder,
+          filter,
+          layout,
+          finalAdjustments,
+          "png",
+          mirrored,
+          stripColor
+        ),
+        buildGif(photoOrder),
+      ]);
       setResultUrl(url);
-      setGifUrl(await buildGif(photoOrder));
+      setGifUrl(gif);
       setStep("result");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
