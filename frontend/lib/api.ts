@@ -5,7 +5,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? (typeof window === "undefin
 
 export async function buildGif(photoDataUrls: string[]): Promise<string> {
   const form = new FormData();
-  for (let i = 0; i < photoDataUrls.length; i++) form.append("photos", await (await fetch(photoDataUrls[i])).blob(), `photo-${i}.png`);
+  for (let i = 0; i < photoDataUrls.length; i++) form.append("photos", await preparePhoto(photoDataUrls[i]), `photo-${i}.jpg`);
   const response = await fetch(`${API_BASE}/api/gif`, { method: "POST", body: form });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -34,10 +34,10 @@ export async function buildStrip(
   const form = new FormData();
 
   for (let i = 0; i < photoDataUrls.length; i++) {
-    const blob = mirrorPhotos
+    const sourceBlob = mirrorPhotos
       ? await mirrorPhoto(photoDataUrls[i])
       : await (await fetch(photoDataUrls[i])).blob();
-    form.append("photos", blob, `photo-${i}.png`);
+    form.append("photos", await preparePhoto(sourceBlob), `photo-${i}.jpg`);
   }
   form.append("filter_name", filter);
   form.append("layout", layout);
@@ -89,5 +89,27 @@ async function mirrorPhoto(dataUrl: string): Promise<Blob> {
       },
       "image/png"
     );
+  });
+}
+
+async function preparePhoto(source: string | Blob): Promise<Blob> {
+  const url = typeof source === "string" ? source : URL.createObjectURL(source);
+  const image = new Image();
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("Unable to prepare photo."));
+    image.src = url;
+  });
+  if (typeof source !== "string") URL.revokeObjectURL(url);
+  const maxWidth = 1000;
+  const scale = Math.min(1, maxWidth / image.naturalWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Unable to prepare photo.");
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Unable to compress photo.")), "image/jpeg", 0.88);
   });
 }
