@@ -64,7 +64,8 @@ export default function StripPreview({
       const starts = sources.map((_, index) => Math.max(0, (shotTimes[index] ?? 0) - timerSeconds));
       const ends = sources.map((source, index) => Math.min(source.duration, (shotTimes[index] ?? source.duration) + holdAfterShotSeconds));
       const durations = ends.map((end, index) => Math.max(0.2, end - starts[index]));
-      const exportDuration = Math.max(...durations);
+      // Repeat each shot clip twice in the exported strip video.
+      const exportDuration = Math.max(...durations) * 2;
       sources.forEach((source, index) => {
         source.currentTime = starts[index];
         source.ontimeupdate = () => {
