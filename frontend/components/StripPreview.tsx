@@ -45,10 +45,12 @@ export default function StripPreview({
       if (cancelled) return;
       const cellWidth = 360;
       const cellHeight = 270;
+      const columns = photoCount > 4 ? 2 : 1;
+      const rows = Math.ceil(photoCount / columns);
       const footerHeight = 72;
       const canvas = document.createElement("canvas");
-      canvas.width = cellWidth + 32;
-      canvas.height = photoCount * (cellHeight + 4) + footerHeight + 32;
+      canvas.width = columns * cellWidth + (columns + 1) * 16;
+      canvas.height = rows * cellHeight + (rows + 1) * 16 + footerHeight;
       const ctx = canvas.getContext("2d");
       const stream = canvas.captureStream(30);
       if (!ctx || !stream) return;
@@ -78,8 +80,9 @@ export default function StripPreview({
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         for (let index = 0; index < photoCount; index++) {
-          const y = 16 + index * (cellHeight + 4);
-          ctx.drawImage(sources[index], 16, y, cellWidth, cellHeight);
+          const row = Math.floor(index / columns);
+          const column = index % columns;
+          ctx.drawImage(sources[index], 16 + column * cellWidth, 16 + row * cellHeight, cellWidth, cellHeight);
         }
         ctx.fillStyle = "#E5342A";
         ctx.font = "bold 22px Arial";
@@ -143,7 +146,7 @@ export default function StripPreview({
         <div className="flex flex-col items-center gap-4">
           {videoUrl ? (
             <div className="w-[220px] overflow-hidden rounded-2xl border-[10px] border-black bg-black sm:w-[260px]" aria-label="Animated video strip">
-              <div className="grid grid-cols-1 gap-[3px] bg-black p-[3px]">
+              <div className={`grid gap-[3px] bg-black p-[3px] ${photoCount > 4 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {Array.from({ length: photoCount }, (_, index) => (
                   <video
                     key={index}

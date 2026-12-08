@@ -147,7 +147,7 @@ export default function BoothPage() {
         }}
         onDone={(adj) => {
           setAdjustments(adj);
-          void handleDevelop(photos, "original", "strip", adj, false, "black");
+          void handleDevelop(photos, "original", photos.length > 4 ? "grid" : "strip", adj, false, "black");
         }}
         onBack={handleBack}
       />
